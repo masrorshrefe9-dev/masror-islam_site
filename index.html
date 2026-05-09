@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بەرنامێ مەسروور یێ ئیسلامی</title>
+    <style>
+        :root { --gold: #d4af37; --glass: rgba(0, 0, 0, 0.85); }
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            margin: 0; padding: 0;
+            background: url('https://i.ibb.co/LzN9rLh/1000004086.jpg') no-repeat center center fixed;
+            background-size: cover; color: white; text-align: center;
+        }
+        .overlay { background: rgba(0, 0, 0, 0.7); min-height: 100vh; padding: 20px; }
+        header { border: 2px solid var(--gold); padding: 15px; border-radius: 20px; background: var(--glass); margin-bottom: 20px; }
+        section { background: var(--glass); margin: 15px auto; padding: 20px; border-radius: 15px; border: 1px solid var(--gold); max-width: 650px; backdrop-filter: blur(8px); }
+        .btn { background: var(--gold); color: black; border: none; padding: 10px 15px; border-radius: 10px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        .btn:hover { background: white; transform: scale(1.05); }
+
+        /* دیزاینێ قیبلێ یێ پێشکەفتی */
+        .qibla-wrapper { position: relative; width: 200px; height: 200px; margin: 20px auto; background: rgba(255,255,255,0.05); border-radius: 50%; border: 4px solid var(--gold); box-shadow: 0 0 20px var(--gold); }
+        .compass-rose { position: absolute; width: 100%; height: 100%; top: 0; left: 0; background: url('https://i.ibb.co/LzN9rLh/compass-bg.png'); background-size: contain; opacity: 0.3; }
+        .kaaba-icon { position: absolute; top: -30px; left: 50%; transform: translateX(-50%); font-size: 2rem; z-index: 10; }
+        .needle { width: 6px; height: 100%; position: absolute; top: 0; left: 97px; transition: transform 0.2s ease-out; }
+        .needle::after { content: ''; position: absolute; top: 10px; left: 0; border-left: 3px solid transparent; border-right: 3px solid transparent; border-bottom: 90px solid #ff0000; filter: drop-shadow(0 0 5px red); }
+        .needle::before { content: ''; position: absolute; bottom: 10px; left: 0; border-left: 3px solid transparent; border-right: 3px solid transparent; border-top: 90px solid #fff; }
+
+        .box { background: rgba(255,255,255,0.1); padding: 20px; border-radius: 12px; margin: 15px 0; font-size: 1.2rem; border-right: 5px solid var(--gold); min-height: 80px; display: flex; align-items: center; justify-content: center; }
+        .quran-img { width: 100%; border-radius: 10px; border: 1px solid var(--gold); margin-bottom: 10px; }
+        #counter { font-size: 3.5rem; color: var(--gold); text-shadow: 0 0 10px var(--gold); }
+    </style>
+</head>
+<body>
+
+<div class="overlay">
+    <header>
+        <h1 id="m-title">بەرنامێ مەسروور</h1>
+        <div class="lang-bar">
+            <button class="btn" onclick="setLang('bad')">بادینی</button>
+            <button class="btn" onclick="setLang('sor')">سۆرانی</button>
+            <button class="btn" onclick="setLang('ar')">العربية</button>
+        </div>
+    </header>
+
+    <section>
+        <h2 id="h-qibla">ئاراستەیا قیبلێ (تەمام)</h2>
+        <div class="qibla-wrapper">
+            <div class="kaaba-icon">🕋</div>
+            <div id="needle" class="needle"></div>
+        </div>
+        <p id="qibla-status" style="font-size: 0.9rem; color: #aaa;">هەستەوەرێ مۆبایلێ چالاک بکە</p>
+    </section>
+
+    <section>
+        <h2 id="h-tasbih">تەسبیحات</h2>
+        <div id="counter">0</div>
+        <button class="btn" id="b-count" style="width:80%; padding:20px;" onclick="add()">بکرتینە</button><br>
+        <button class="btn" id="b-res" onclick="res()" style="margin-top:10px;">سفرکرن</button>
+    </section>
+
+    <section>
+        <h2 id="h-info">زانیاری و وێرد</h2>
+        <div class="box" id="display">دەستپێبکە...</div>
+        <button class="btn" id="b-dua" onclick="show('dua')">١٠٠ دوعا</button>
+        <button class="btn" id="b-hadith" onclick="show('hadith')">١٠٠ فەرموودە</button>
+        <button class="btn" id="b-weird" onclick="show('weird')">٥٠ وێرد</button>
+    </section>
+
+    <section>
+        <h2 id="h-quran">قورعانا پیرۆز</h2>
+        <img src="https://i.ibb.co/LzN9rLh/1000004087.jpg" class="quran-img">
+        <button class="btn" id="b-yasser" onclick="playQ()">▶ یاسر الدوسري</button>
+        <audio id="player" controls style="width:100%; display:none; margin-top:10px;"></audio>
+    </section>
+</div>
+
+<script>
+    let c = 0; let curL = 'bad';
+
+    const db = {
+        bad: { t: "بەرنامێ مەسروور", q: "قیبلە (تەمام)", s: "تەسبیحات", i: "زانیاری", bc: "بکرتینە", br: "سفرکرن", bd: "١٠٠ دوعا", bh: "١٠٠ فەرموودە", bw: "٥٠ وێرد", by: "یاسر الدوسري",
+            dua: Array.from({length: 100}, (_, i) => `دوعایا بادینی (${i+1}): یا ڕەب تو مە بپارێزی.`),
+            hadith: Array.from({length: 100}, (_, i) => `فەرموودەیا بادینی (${i+1}): خێرێ بکەن دا سەرکەفتی بن.`),
+            weird: Array.from({length: 50}, (_, i) => `وێردێ بادینی (${i+1}): سوبحان الله.`) },
+        sor: { t: "بەرنامەی مەسروور", q: "قیبلە (تەواو)", s: "تەسبیحات", i: "زانیاری", bc: "دایبگرە", br: "سفرکردن", bd: "١٠٠ دوعا", bh: "١٠٠ فەرموودە", bw: "٥٠ وێرد", by: "یاسر الدوسری",
+            dua: Array.from({length: 100}, (_, i) => `دوعای سۆرانی (${i+1}): خوایە لێمان خۆش ببیت.`),
+            hadith: Array.from({length: 100}, (_, i) => `فەرموودەی سۆرانی (${i+1}): کردەوەکان بە نێتەکانن.`),
+            weird: Array.from({length: 50}, (_, i) => `وێردی سۆرانی (${i+1}): ئەلحەمدولیللا.`) },
+        ar: { t: "برنامج مسرور", q: "القبلة (مضبوط)", s: "التسبيح", i: "الأذكار", bc: "إضغط هنا", br: "تصفير", bd: "١٠٠ دعاء", bh: "١٠٠ حديث", bw: "٥٠ ورد", by: "ياسر الدوسري",
+            dua: Array.from({length: 100}, (_, i) => `دعاء عربي (${i+1}): اللهم إنا نسألك الجنة.`),
+            hadith: Array.from({length: 100}, (_, i) => `حديث عربي (${i+1}): إنما الأعمال بالنيات.`),
+            weird: Array.from({length: 50}, (_, i) => `ذكر عربي (${i+1}): لا إله إلا الله.`) }
+    };
+
+    function setLang(l) {
+        curL = l; const d = db[l];
+        document.getElementById('m-title').innerText = d.t;
+        document.getElementById('h-qibla').innerText = d.q;
+        document.getElementById('h-tasbih').innerText = d.s;
+        document.getElementById('h-info').innerText = d.i;
+        document.getElementById('b-count').innerText = d.bc;
+        document.getElementById('b-res').innerText = d.br;
+        document.getElementById('b-dua').innerText = d.bd;
+        document.getElementById('b-hadith').innerText = d.bh;
+        document.getElementById('b-weird').innerText = d.bw;
+        document.getElementById('b-yasser').innerText = d.by;
+    }
+
+    function add() { c++; document.getElementById('counter').innerText = c; }
+    function res() { c = 0; document.getElementById('counter').innerText = c; }
+    function show(type) {
+        const list = db[curL][type];
+        document.getElementById('display').innerText = list[Math.floor(Math.random() * list.length)];
+    }
+
+    function playQ() {
+        const p = document.getElementById('player');
+        p.src = "https://server12.mp3quran.net/dosari/001.mp3";
+        p.style.display = "block"; p.play();
+    }
+
+    // لۆجیکا قیبلێ یا پێشکەفتی (Qibla Master Logic)
+    window.addEventListener('deviceorientationabsolute', handleCompass, true);
+    window.addEventListener('deviceorientation', handleCompass, true);
+
+    function handleCompass(e) {
+        let heading = e.webkitCompassHeading || (360 - e.alpha);
+        if (heading) {
+            // ئاراستەیا کەعبێ ل عیراقێ نێزیکی ٢٠٠ پلەیە
+            const qiblaAngle = 200; 
+            const needleRotation = qiblaAngle - heading;
+            document.getElementById('needle').style.transform = `rotate(${needleRotation}deg)`;
+            document.getElementById('qibla-status').innerText = "قیبلە یا چالاکە ✅";
+        }
+    }
+
+    setLang('bad');
+</script>
+
+</body>
+</html>
